@@ -1,0 +1,199 @@
+-- =====================================================================
+--  TMA3093 Formal Methods - Assignment 2, Part II
+--  Library Management System (LMS) - VDM++ Specification (SKELETON)
+--
+--  HOW TO WORK ON THIS FILE
+--   - The shared part (values, types, instance variables) is FIXED.
+--     Do not rename anything there; ask the leader if you need a change.
+--   - Edit ONLY your own section. Replace "is not yet specified" with
+--     your body, and add pre/post conditions.
+--   - Add comments showing which objective (O1-O4) your code meets.
+--   - "is not yet specified" is valid VDM++, so the file passes the
+--     syntax check even before every section is finished.
+--
+--  Objectives:
+--   O1 Register & authenticate at least 500 unique users; unique ID
+--      validation; zero unauthorised access to admin functions.
+--   O2 Add, update and search up to 5,000 books by ISBN, title, author.
+--   O3 Members borrow up to 3 books at once; availability updated in
+--      real time.
+--   O4 RM0.50/day fine after the 14-day loan period; accurate fine
+--      tracking per user.
+-- =====================================================================
+
+class LibrarySystem
+
+-- ===== SHARED PART - Leader: ________ =====
+
+values
+  public MAX_USERS    : nat1 = 500;   -- O1
+  public MAX_BOOKS    : nat1 = 5000;  -- O2
+  public MAX_LOANS    : nat1 = 3;     -- O3
+  public LOAN_PERIOD  : nat1 = 14;    -- O4
+  public FINE_PER_DAY : real = 0.5;   -- O4
+
+types
+  public String = seq of char;
+  public UserId = nat1;
+  public Date   = nat;                -- day number
+
+  public ISBN = seq of char
+  inv i == len i = 13 and elems i subset elems "0123456789";
+
+  public Role = <Patron> | <Staff>;
+
+  public User :: id       : UserId
+                 name     : String
+                 password : String
+                 role     : Role
+  inv u == len u.name > 0 and len u.password >= 6;
+
+  public Book :: isbn   : ISBN
+                 title  : String
+                 author : String
+  inv b == len b.title > 0 and len b.author > 0;
+
+  public Loan :: isbn       : ISBN
+                 user       : UserId
+                 borrowDate : Date
+                 dueDate    : Date
+  inv l == l.dueDate = l.borrowDate + LOAN_PERIOD;
+
+instance variables
+  users    : map UserId to User := {|->};   -- O1
+  loggedIn : set of UserId      := {};      -- O1
+  books    : map ISBN to Book   := {|->};   -- O2
+  loans    : map ISBN to Loan   := {|->};   -- O3
+  fines    : map UserId to real := {|->};   -- O4
+
+  -- TODO (leader): class invariants, e.g.
+  --   unique user IDs, max 500 users, loggedIn subset dom users,
+  --   unique ISBNs, max 5,000 books, loans only for existing books/users,
+  --   max 3 loans per user, fines never negative.
+
+operations
+  -- Constructor: creates the first staff account (ID 1)
+  public LibrarySystem : () ==> LibrarySystem
+  LibrarySystem() ==
+    users := {1 |-> mk_User(1, "Admin", "admin123", <Staff>)};
+
+-- ===== O1a: Registration - Member 2: ________ =====
+--  Patrons register themselves; staff can only be registered by a
+--  logged-in staff member. IDs must be unique; max 500 users.
+
+  public RegisterPatron : User ==> ()
+  RegisterPatron(u) == is not yet specified;
+
+  public RegisterStaff : UserId * User ==> ()
+  RegisterStaff(by, u) == is not yet specified;
+
+-- ===== O1b: Authentication - Member 3: ________ =====
+--  Login returns true only if ID and password match.
+--  Authorised(by, users, loggedIn) is true only for a logged-in Staff;
+--  other members use it in the pre-conditions of admin operations.
+
+  public Login : UserId * String ==> bool
+  Login(id, pwd) == is not yet specified;
+
+  public Logout : UserId ==> ()
+  Logout(id) == is not yet specified;
+
+-- ===== O2: Catalog - Member 4: ________ =====
+--  Only authorised staff can add/update/remove books; max 5,000 books.
+--  A book on loan cannot be removed. Search by ISBN, title or author.
+
+  public AddBook : UserId * Book ==> ()
+  AddBook(by, b) == is not yet specified;
+
+  public UpdateBook : UserId * ISBN * String * String ==> ()
+  UpdateBook(by, isbn, t, a) == is not yet specified;
+
+  public RemoveBook : UserId * ISBN ==> ()
+  RemoveBook(by, isbn) == is not yet specified;
+
+  public SearchByISBN : ISBN ==> set of Book
+  SearchByISBN(isbn) == is not yet specified;
+
+  public SearchByTitle : String ==> set of Book
+  SearchByTitle(key) == is not yet specified;
+
+  public SearchByAuthor : String ==> set of Book
+  SearchByAuthor(key) == is not yet specified;
+
+-- ===== O3: Borrowing - Member 5: ________ =====
+--  A logged-in member borrows an available book if they have fewer than
+--  3 loans. BorrowBook returns the due date (borrow date + 14).
+
+  public BorrowBook : UserId * ISBN * Date ==> Date
+  BorrowBook(uid, isbn, today) == is not yet specified;
+
+  public IsAvailable : ISBN ==> bool
+  IsAvailable(isbn) == is not yet specified;
+
+  public AvailableBooks : () ==> set of ISBN
+  AvailableBooks() == is not yet specified;
+
+  public BooksBorrowedBy : UserId ==> set of ISBN
+  BooksBorrowedBy(uid) == is not yet specified;
+
+-- ===== O4: Return & Fines - Member 6: ________ =====
+--  ReturnBook removes the loan, calculates RM0.50 per late day and adds
+--  it to the borrower's fines; returns the fine charged.
+--  PayFine (staff only) reduces a fine; it can never go below 0.
+
+  public ReturnBook : ISBN * Date ==> real
+  ReturnBook(isbn, retDate) == is not yet specified;
+
+  public GetFine : UserId ==> real
+  GetFine(uid) == is not yet specified;
+
+  public PayFine : UserId * UserId * real ==> ()
+  PayFine(by, uid, amt) == is not yet specified;
+
+functions
+-- ===== Helper functions (owner shown on each) =====
+
+  -- Member 3 (O1b): true if 'by' is logged in AND is Staff
+  public Authorised : UserId * map UserId to User * set of UserId -> bool
+  Authorised(by, us, li) == is not yet specified;
+
+  -- Member 4 (O2): true if 'sub' appears inside 's'
+  public Contains : String * String -> bool
+  Contains(s, sub) == is not yet specified;
+
+  -- Member 5 (O3): ISBNs currently borrowed by user u
+  public LoansOf : UserId * map ISBN to Loan -> set of ISBN
+  LoansOf(u, ls) == is not yet specified;
+
+  -- Member 6 (O4): fine for returning on 'ret' when due on 'due'
+  public CalcFine : Date * Date -> real
+  CalcFine(due, ret) == is not yet specified;
+
+  -- Member 6 (O4): current fine of user u (0 if none)
+  public FineOf : UserId * map UserId to real -> real
+  FineOf(u, fs) == is not yet specified;
+
+end LibrarySystem
+
+-- ===== Testing & Evaluation - Member 7: ________ =====
+--  Write a scenario that tests every objective, including cases that
+--  should FAIL (e.g. 4th borrow, patron calling AddBook).
+--  Run in the Toolbox:  create t := new TestLibrary()
+--                       print t.Run()
+
+class TestLibrary
+
+instance variables
+  lib : LibrarySystem := new LibrarySystem();
+
+operations
+  public Run : () ==> bool
+  Run() == is not yet specified;
+
+end TestLibrary
+
+-- =====================================================================
+--  EVALUATION / COMMENT - Member 7: ________
+--  Explain how each objective O1-O4 is met by the spec, plus the
+--  assumptions and limitations.
+-- =====================================================================
