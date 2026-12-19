@@ -103,22 +103,44 @@ operations
 --  A book on loan cannot be removed. Search by ISBN, title or author.
 
   public AddBook : UserId * Book ==> ()
-  AddBook(by, b) == is not yet specified;
+  AddBook(by, b) ==
+    books := books munion {b.isbn |-> b}
+  pre Authorised(by, users, loggedIn)
+      and b.isbn not in set dom books
+      and card dom books < MAX_BOOKS
+  post books = books~ munion {b.isbn |-> b};
 
-  public UpdateBook : UserId * ISBN * String * String ==> ()
-  UpdateBook(by, isbn, t, a) == is not yet specified;
+public UpdateBook : UserId * ISBN * String * String ==> ()
+UpdateBook(by, isbn, t, a) ==
+  books := books ++ {isbn |-> mk_Book(isbn, t, a)}
+pre Authorised(by, users, loggedIn)
+    and isbn in set dom books
+    and len t > 0
+    and len a > 0
+post books = books~ ++ {isbn |-> mk_Book(isbn, t, a)};
 
-  public RemoveBook : UserId * ISBN ==> ()
-  RemoveBook(by, isbn) == is not yet specified;
+public RemoveBook : UserId * ISBN ==> ()
+RemoveBook(by, isbn) ==
+  books := {isbn} <-: books
+pre Authorised(by, users, loggedIn)
+    and isbn in set dom books
+    and isbn not in set dom loans
+post books = {isbn} <-: books~;
 
-  public SearchByISBN : ISBN ==> set of Book
-  SearchByISBN(isbn) == is not yet specified;
+public SearchByISBN : ISBN ==> set of Book
+SearchByISBN(isbn) ==
+  return {b | b in set rng books & b.isbn = isbn}
+post RESULT = {b | b in set rng books & b.isbn = isbn};
 
-  public SearchByTitle : String ==> set of Book
-  SearchByTitle(key) == is not yet specified;
+public SearchByTitle : String ==> set of Book
+SearchByTitle(key) ==
+  return {b | b in set rng books & Contains(b.title, key)}
+post RESULT = {b | b in set rng books & Contains(b.title, key)};
 
-  public SearchByAuthor : String ==> set of Book
-  SearchByAuthor(key) == is not yet specified;
+public SearchByAuthor : String ==> set of Book
+SearchByAuthor(key) ==
+  return {b | b in set rng books & Contains(b.author, key)}
+post RESULT = {b | b in set rng books & Contains(b.author, key)};
 
 -- ===== O3: Borrowing - Member 5: ________ =====
 --  A logged-in member borrows an available book if they have fewer than
@@ -159,8 +181,11 @@ functions
 
   -- Member 4 (O2): true if 'sub' appears inside 's'
   public Contains : String * String -> bool
-  Contains(s, sub) == is not yet specified;
-
+  Contains(s, sub) ==
+    len sub > 0 and
+    exists i in set {1, ..., len s - len sub + 1} &
+      s(i, ..., i + len sub - 1) = sub;
+      
   -- Member 5 (O3): ISBNs currently borrowed by user u
   public LoansOf : UserId * map ISBN to Loan -> set of ISBN
   LoansOf(u, ls) == is not yet specified;
