@@ -77,15 +77,28 @@ operations
   LibrarySystem() ==
     users := {1 |-> mk_User(1, "Admin", "admin123", <Staff>)};
 
--- ===== O1a: Registration - Member 2: ________ =====
---  Patrons register themselves; staff can only be registered by a
---  logged-in staff member. IDs must be unique; max 500 users.
+-- ===== O1a: Registration - Member 2: Awang Az Zubair Zufairy (102455) =====
+-- O1: Patrons and staff share one ID map and a 500-account limit,
+-- including the staff account created by the constructor.
+-- The User invariant requires a name and at least six password characters.
 
   public RegisterPatron : User ==> ()
-  RegisterPatron(u) == is not yet specified;
+  RegisterPatron(u) ==
+    users := users munion {u.id |-> u}
+  pre u.role = <Patron>
+      and u.id not in set dom users
+      and card dom users < MAX_USERS
+  post users = users~ munion {u.id |-> u};
 
+  -- O1: Only a logged-in staff member can register another staff account.
   public RegisterStaff : UserId * User ==> ()
-  RegisterStaff(by, u) == is not yet specified;
+  RegisterStaff(actorId, u) ==
+    users := users munion {u.id |-> u}
+  pre u.role = <Staff>
+      and u.id not in set dom users
+      and card dom users < MAX_USERS
+      and Authorised(actorId, users, loggedIn)
+  post users = users~ munion {u.id |-> u};
 
 -- ===== O1b: Authentication - Member 3: ________ =====
 --  Login returns true only if ID and password match.
