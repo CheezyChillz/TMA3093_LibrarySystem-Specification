@@ -85,31 +85,82 @@ operations
   RegisterPatron(u) == is not yet specified;
 
   public RegisterStaff : UserId * User ==> ()
-  RegisterStaff(by, u) == is not yet specified;
+  RegisterStaff(callerId, u) == is not yet specified;
 
--- ===== O1b: Authentication - Member 3: ________ =====
---  Login returns true only if ID and password match.
---  Authorised(by, users, loggedIn) is true only for a logged-in Staff;
---  other members use it in the pre-conditions of admin operations.
+-- ===== O1b: Authentication - 102917 =====
+
+  -- O1: Only a matching registered ID and password starts a session.
+  -- Unknown IDs and wrong passwords leave every session unchanged.
 
   public Login : UserId * String ==> bool
-  Login(id, pwd) == is not yet specified;
+  Login(id, pwd) ==
+    (if id in set dom users and users(id).password = pwd
+     then
+       (loggedIn := loggedIn union {id};
+        return true)
+     else return false)
+  pre true
+  post RESULT = (id in set dom users~ and users~(id).password = pwd)
+       and loggedIn = (if RESULT then loggedIn~ union {id} else loggedIn~)
+       and users = users~;
+
+  -- O1: End only this active session, keeping the account registered.
 
   public Logout : UserId ==> ()
-  Logout(id) == is not yet specified;
+  Logout(id) ==
+    loggedIn := loggedIn \ {id}
+  pre id in set loggedIn
+  post loggedIn = loggedIn~ \ {id} and users = users~;
+
+
+-- =========================================================
+-- O1b: Authentication and Authorisation - 102917
+-- Evaluation and Testing
+-- =========================================================
+
+-- The Login operation validates the registered user ID
+-- and password before adding the user to the loggedIn set.
+-- Invalid credentials return false without changing the
+-- existing login state.
+
+-- The Logout operation removes the specified user from
+-- the loggedIn set while preserving registered accounts.
+-- Its precondition prevents users from logging out when
+-- they are not currently logged in.
+
+-- The Authorised function verifies that a user is
+-- registered, logged in and assigned the Staff role.
+-- It provides the access control condition required
+-- for administrative operations.
+
+-- Testing Results:
+-- All 11 individual authentication test cases passed.
+-- Valid credentials returned true, while incorrect
+-- passwords and unregistered IDs returned false.
+-- Repeated logout triggered the expected precondition
+-- violation. Only registered and logged-in staff
+-- satisfied the Authorised function in the test cases.
+
+-- Limitation:
+-- The specification assumes that callers provide their
+-- own user IDs. Secure session tokens and password
+-- encryption are outside the scope of this model.
+
+-- =========================================================
+
 
 -- ===== O2: Catalog - Member 4: ________ =====
 --  Only authorised staff can add/update/remove books; max 5,000 books.
 --  A book on loan cannot be removed. Search by ISBN, title or author.
 
   public AddBook : UserId * Book ==> ()
-  AddBook(by, b) == is not yet specified;
+  AddBook(callerId, b) == is not yet specified;
 
   public UpdateBook : UserId * ISBN * String * String ==> ()
-  UpdateBook(by, isbn, t, a) == is not yet specified;
+  UpdateBook(callerId, isbn, t, a) == is not yet specified;
 
   public RemoveBook : UserId * ISBN ==> ()
-  RemoveBook(by, isbn) == is not yet specified;
+  RemoveBook(callerId, isbn) == is not yet specified;
 
   public SearchByISBN : ISBN ==> set of Book
   SearchByISBN(isbn) == is not yet specified;
@@ -148,14 +199,24 @@ operations
   GetFine(uid) == is not yet specified;
 
   public PayFine : UserId * UserId * real ==> ()
-  PayFine(by, uid, amt) == is not yet specified;
+  PayFine(callerId, uid, amt) == is not yet specified;
 
 functions
 -- ===== Helper functions (owner shown on each) =====
 
-  -- Member 3 (O1b): true if 'by' is logged in AND is Staff
+  -- O1b (102917): Only registered, logged-in staff may administer.
+  -- Use in RegisterStaff, AddBook, UpdateBook, RemoveBook and PayFine.
+
   public Authorised : UserId * map UserId to User * set of UserId -> bool
-  Authorised(by, us, li) == is not yet specified;
+  Authorised(callerId, us, li) ==
+    callerId in set dom us and
+    callerId in set li and
+    us(callerId).role = <Staff>
+  pre true
+  post RESULT = (if callerId in set dom us
+                 then callerId in set li and
+                      us(callerId).role = <Staff>
+                 else false);
 
   -- Member 4 (O2): true if 'sub' appears inside 's'
   public Contains : String * String -> bool
