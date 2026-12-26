@@ -23,7 +23,7 @@
 
 class LibrarySystem
 
--- ===== SHARED PART - Leader: ________ =====
+-- ===== SHARED PART - Leader: Eric Brandon Anak Barnabas (102543) =====
 
 values
   public MAX_USERS    : nat1 = 500;   -- O1
@@ -66,10 +66,30 @@ instance variables
   loans    : map ISBN to Loan   := {|->};   -- O3
   fines    : map UserId to real := {|->};   -- O4
 
-  -- TODO (leader): class invariants, e.g.
-  --   unique user IDs, max 500 users, loggedIn subset dom users,
-  --   unique ISBNs, max 5,000 books, loans only for existing books/users,
-  --   max 3 loans per user, fines never negative.
+  -- ----- Class invariants (Leader) -----
+  -- O1: at most 500 users; each map key matches the user's own ID, so
+  --     user IDs are unique; only registered users can be logged in.
+  inv card dom users <= MAX_USERS and
+      (forall id in set dom users & users(id).id = id) and
+      loggedIn subset dom users;
+
+  -- O2: at most 5,000 books; each map key matches the book's ISBN,
+  --     so ISBNs are unique.
+  inv card dom books <= MAX_BOOKS and
+      (forall i in set dom books & books(i).isbn = i);
+
+  -- O3: loans only for books in the catalogue and registered users;
+  --     each loan is stored under its own ISBN (one loan per copy);
+  --     no user has more than 3 loans at once.
+  inv dom loans subset dom books and
+      (forall i in set dom loans &
+         loans(i).isbn = i and loans(i).user in set dom users) and
+      (forall u in set dom users &
+         card {i | i in set dom loans & loans(i).user = u} <= MAX_LOANS);
+
+  -- O4: fines only for registered users and never negative.
+  inv dom fines subset dom users and
+      (forall f in set rng fines & f >= 0);
 
 operations
   -- Constructor: creates the first staff account (ID 1)
